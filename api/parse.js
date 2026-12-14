@@ -1,7 +1,7 @@
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 
 "gemini-3.5-flash-lite"; // googles model name
 
-const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent";
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 const USDA_URL = "https://api.nal.usda.gov/fdc/v1/foods/search";
 
@@ -47,7 +47,7 @@ async function parseRecipe(text, apiKey) {
     }
 
     const data = await res.json();
-    const content = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!raw) throw new Error("Gemini returned no content");
 
     let parsed;
@@ -57,8 +57,7 @@ async function parseRecipe(text, apiKey) {
         throw new Error("Gemini returned invalid JSON");
     }
 
-    if (!Array.isArray(parsed.ingredients) ||
-    parsed.ingredients.length === 0) {
+    if (!Array.isArray(parsed.ingredients)) {
         throw new Error("No ingredients found in recipe");
     }
     
@@ -66,6 +65,10 @@ async function parseRecipe(text, apiKey) {
     parsed.ingredients = parsed.ingredients.filter(
         (i) => typeof i?.name === "string" && Number.isFinite(i.grams) && i.grams > 0
     );
+
+    if (parsed.ingredients.length === 0) {
+        throw new Error("No ingredients found in recipe");
+    }
 
     return parsed;
 }
@@ -75,8 +78,8 @@ function nutrientPer100g(food, ids) {
     for (const id of ids) {
         const found = food.foodNutrients?.find((n) => 
             n.nutrientId === id);
-        if (found && Number.isFinite(found.value)) return
-        found.value;
+        if (found && Number.isFinite(found.value)) 
+            return found.value;
     }
     return 0;
 }
@@ -116,7 +119,7 @@ export default async function handler(req, res) {
         return res.status(405).json({error: "Method not allowed"});
     }
 
-    const text = typeof req.body.text === "string" ? req.body.text.trim() : "";
+    const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
     if (!text) {
         return res.status(400).json({error: "Recipe text is required"});
     }
@@ -145,7 +148,7 @@ export default async function handler(req, res) {
             else unmatched.push(recipe.ingredients[i].name);
         });
 
-        // sum rounded values, round once at the end
+        // sum unrounded values, round once at the end
         const sum = (key) => matched.reduce((total, m) =>
             total + m[key], 0);
 
