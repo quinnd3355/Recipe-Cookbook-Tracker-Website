@@ -13,9 +13,26 @@
     </header>
     <main>
       <p>Welcome to the Recipe Cookbook Tracker!</p>
+
+      // API test tool
+      <h2>Nutrition calculator</h2>
+      <textarea id="recipe-text" placeholder="2 eggs, 100g flour, 1 cup milk" rows="8" cols="50"></textarea>
+      <br>
+        <button id="calculate-button">Calculate Nutrition</button>
+        <p id="error-message" class="hidden"></p>
+
+        <div id="results" class="hidden">
+          <h2 id="recipe-title"></h2>
+          <p id="totals"></p>
+          <h3>Ingredients</h3>
+          <ul id="ingredient-list"></ul>
+          <p id="unmatched-message"></p>
+        </div>
     </main>
     <footer>
       <p id="copyright">&copy; 2026 Recipe Cookbook Tracker</p>
     </footer>
+
+    <script src="calculator.js"></script>
   </body>
 </html>
