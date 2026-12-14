@@ -1,0 +1,180 @@
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 
+"gemini-3.5-flash-lite"; // googles model name
+
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent";
+
+const USDA_URL = "https://api.nal.usda.gov/fdc/v1/foods/search";
+
+// USDA nutrition IDs
+const NUTRIENT_IDS = {
+    calories: [1008, 2047, 2048],
+    protein: [1003],
+    carbs: [1005],
+    fat: [1004],
+};
+
+const MAX_TEXT_LENGTH = 10000; // maximum length of text to send to Gemini API
+
+// --- Parse recipe text and extract ingredients using Gemini ---
+async function parseRecipe(text, apiKey) {
+    const prompt = `Extract the recipe title and ingredients from the text below. 
+    Convert all ingredient quantities into estimated grams.
+    Use simple, generic USDA-style ingredient names (e.g., "chicken breast raw", "all purpose flour").
+    Return ONLY valid JSON using this exact structure:
+    {"title": "Recipe Name", "ingredients": 
+    [{"name": "chicken breast raw", "grams": 200}]}
+    If there are no ingredients, return an empty array.
+    Recipe text: "${text}"`;
+
+    const res = await fetch(GEMINI_URL, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey, // keeps key out of URL
+        },
+        body: JSON.stringify({
+            "contents": [{
+                "parts": [{
+                    "text": prompt
+                }],
+            }],
+            generationConfig: {responseMimeType: "application/json"},
+        }),
+    });
+
+    if (!res.ok) {
+        throw new Error(`Gemini API request failed: ${res.status} ${res.statusText}`);
+    }
+
+    const data = await res.json();
+    const content = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!raw) throw new Error("Gemini returned no content");
+
+    let parsed;
+    try {
+        parsed = JSON.parse(raw);
+    } catch {
+        throw new Error("Gemini returned invalid JSON");
+    }
+
+    if (!Array.isArray(parsed.ingredients) ||
+    parsed.ingredients.length === 0) {
+        throw new Error("No ingredients found in recipe");
+    }
+    
+    // drop malformed entries
+    parsed.ingredients = parsed.ingredients.filter(
+        (i) => typeof i?.name === "string" && Number.isFinite(i.grams) && i.grams > 0
+    );
+
+    return parsed;
+}
+
+// --- Fetch nutrition data from USDA API ---
+function nutrientPer100g(food, ids) {
+    for (const id of ids) {
+        const found = food.foodNutrients?.find((n) => 
+            n.nutrientId === id);
+        if (found && Number.isFinite(found.value)) return
+        found.value;
+    }
+    return 0;
+}
+
+async function lookupIngredients(item, apiKey) {
+    const params = new URLSearchParams({
+        query: item.name,
+        api_key: apiKey,
+        pageSize: "1",
+        dataType: "Foundation,SR Legacy",
+    });
+
+    const res = await fetch(`${USDA_URL}?${params}`);
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    const match = data.foods?.[0];
+    if (!match) return null;
+
+    const scale = item.grams / 100; // USDA data is per 100g
+    const macros = {};
+    for (const [key, ids] of Object.entries(NUTRIENT_IDS)) {
+        macros[key] = nutrientPer100g(match, ids) * scale;
+    }
+
+    return {
+        name: item.name,
+        grams: item.grams,
+        matchedFood: match.description,
+        ...macros, // unrounded for now
+    };
+}
+
+// --- Handler ---
+export default async function handler(req, res) {
+    if (req.method !== "POST") {
+        return res.status(405).json({error: "Method not allowed"});
+    }
+
+    const text = typeof req.body.text === "string" ? req.body.text.trim() : "";
+    if (!text) {
+        return res.status(400).json({error: "Recipe text is required"});
+    }
+
+    if (text.length > MAX_TEXT_LENGTH) {
+        return res.status(400).json({error: "Recipe text is too long"});
+    }
+
+    const { GEMINI_API_KEY, USDA_API_KEY } = process.env;
+    if (!GEMINI_API_KEY || !USDA_API_KEY) {
+        return res.status(500).json({error: "API keys are not configured"});
+    }
+
+    try {
+        const recipe = await parseRecipe(text, GEMINI_API_KEY);
+
+        // look up all ingredients in parallel
+        const results = await Promise.all(recipe.ingredients.map((item) => 
+            lookupIngredients(item, USDA_API_KEY).catch(() => null)
+        ));
+
+        const matched = [];
+        const unmatched = [];
+        results.forEach((result, i) => {
+            if (result) matched.push(result);
+            else unmatched.push(recipe.ingredients[i].name);
+        });
+
+        // sum rounded values, round once at the end
+        const sum = (key) => matched.reduce((total, m) =>
+            total + m[key], 0);
+
+        const totals = {
+            calories: Math.round(sum("calories")),
+            protein: Math.round(sum("protein")),
+            carbs: Math.round(sum("carbs")),
+            fat: Math.round(sum("fat")),
+        };
+
+        const ingredients = matched.map((m) => ({
+            ...m,
+            calories: Math.round(m.calories),
+            protein: Math.round(m.protein),
+            carbs: Math.round(m.carbs),
+            fat: Math.round(m.fat),
+        }));
+
+        return res.status(200).json({
+            title: recipe.title || "Untitled Recipe",
+            ingredients,
+            totals,
+            unmatched,
+        });
+    } catch (error) {
+        console.error("Recipe processing failed:", error);
+        return res.status(500).json({
+            error: "Failed to process recipe",
+            details: error.message,
+        });
+    }
+} 
