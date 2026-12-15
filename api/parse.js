@@ -93,13 +93,10 @@ async function lookupIngredients(item, apiKey) {
             api_key: apiKey,
             pageSize: "10",
             dataType: "Foundation,SR Legacy",
-            requireAllWords: requireAll ? "true" : "false",
         });
+
         const res = await fetch(`${USDA_URL}?${params}`);
-        if (!res.ok) {
-            console.error("USDA request failed:", res.status, item.name);
-            return null;
-        }
+        if (!res.ok) throw new Error("USDA error ${res.status}");
 
         const data = await res.json();
         const foods = data.foods || [];
@@ -151,17 +148,19 @@ export default async function handler(req, res) {
         // look up all ingredients in parallel
         const results = await Promise.all(
             recipe.ingredients.map((item) => 
-            lookupIngredients(item, USDA_API_KEY).catch(() => {
-                console.error("Lookup error for", item.name, err);
-                return null;
-            })
-        ));
+            lookupIngredients(item, USDA_API_KEY).catch((err) => ({ failed: err.message }))
+        )
+    );
 
         const matched = [];
         const unmatched = [];
         results.forEach((result, i) => {
-            if (result) matched.push(result);
-            else unmatched.push(recipe.ingredients[i].name);
+            if (result && !result.failed) {
+                matched.push(result);
+            } else {
+                const reason = result?.failed ? " (" + result.failed + ")" : "";
+                unmatched.push(recipe.ingredients[i].name + reason);
+            }
         });
 
         // sum unrounded values, round once at the end
