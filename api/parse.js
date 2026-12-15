@@ -91,7 +91,7 @@ async function lookupIngredients(item, apiKey) {
         const params = new URLSearchParams({
             query: item.name,
             api_key: apiKey,
-            pageSize: "1",
+            pageSize: "10",
             dataType: "Foundation,SR Legacy",
             requireAllWords: requireAll ? "true" : "false",
         });
@@ -99,17 +99,19 @@ async function lookupIngredients(item, apiKey) {
         if (!res.ok) return null;
 
         const data = await res.json();
-        const match = data.foods?.[0] || null;;
-    }
+        const foods = data.foods || [];
+        if (foods.length === 0) return null;
 
-    // strict search first, then looser search if no results
-    const match = (await search(true)) || (await search(false));
-    if (!match) return null;
-
-    const scale = item.grams / 100; // USDA data is per 100g
-    const macros = {};
-    for (const [key, ids] of Object.entries(NUTRIENT_IDS)) {
-        macros[key] = nutrientPer100g(match, ids) * scale;
+        // the first word of the name is the main food (e.g. "beef", "chicken").
+        // prefer the first result whose description contains it
+        const mainWord = item.name.toLowerCase().split(/[\s,]+/)[0];
+        const match = foods.find((f) => f.description.toLowerCase().includes(mainWord)) || foods[0]; 
+        
+        const scale = item.grams / 100; // USDA data is per 100g
+        const macros = {};
+        for (const [key, ids] of Object.entries(NUTRIENT_IDS)) {
+            macros[key] = nutrientPer100g(match, ids) * scale;
+        }
     }
 
     return {
