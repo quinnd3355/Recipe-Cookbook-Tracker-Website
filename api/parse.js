@@ -96,7 +96,10 @@ async function lookupIngredients(item, apiKey) {
             requireAllWords: requireAll ? "true" : "false",
         });
         const res = await fetch(`${USDA_URL}?${params}`);
-        if (!res.ok) return null;
+        if (!res.ok) {
+            console.error("USDA request failed:", res.status, item.name);
+            return null;
+        }
 
         const data = await res.json();
         const foods = data.foods || [];
@@ -146,8 +149,12 @@ export default async function handler(req, res) {
         const recipe = await parseRecipe(text, GEMINI_API_KEY);
 
         // look up all ingredients in parallel
-        const results = await Promise.all(recipe.ingredients.map((item) => 
-            lookupIngredients(item, USDA_API_KEY).catch(() => null)
+        const results = await Promise.all(
+            recipe.ingredients.map((item) => 
+            lookupIngredients(item, USDA_API_KEY).catch(() => {
+                console.error("Lookup error for", item.name, err);
+                return null;
+            })
         ));
 
         const matched = [];
