@@ -15,6 +15,37 @@ const NUTRIENT_IDS = {
 
 const MAX_TEXT_LENGTH = 10000; // maximum length of text to send to Gemini API
 
+// calls gemini, retries a couple times if google is busy
+async function callGemini(prompt, apiKey) {
+    const retryableStatuses = [429, 500, 503, 504];
+    let lastStatuts;
+
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        const res = await fetch(GEMINI_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": apiKey,
+            },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }]}],
+                generationConfig: { responseMimeType: "application/json" },
+            }),
+        });
+
+        if (res.ok) return res;
+
+        lastStatus = res.status;
+        const shouldRetry = retryableStatuses.includes(res.status) && attempt < 3;
+        if (!shouldRetry) break;
+
+        // wait 1 second, then 2 seconds, before trying again
+        await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+    }
+
+    throw new Error("Gemini API request failed: ${lastStatus}");
+}
+
 // --- Parse recipe text and extract ingredients using Gemini ---
 async function parseRecipe(text, apiKey) {
     const prompt = `Extract the recipe title and ingredients from the text below. 
@@ -27,27 +58,9 @@ async function parseRecipe(text, apiKey) {
     If there are no ingredients, return an empty array.
     Recipe text: "${text}"`;
 
-    const res = await fetch(GEMINI_URL, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey, // keeps key out of URL
-        },
-        body: JSON.stringify({
-            "contents": [{
-                "parts": [{
-                    "text": prompt
-                }],
-            }],
-            generationConfig: {responseMimeType: "application/json"},
-        }),
-    });
-
-    if (!res.ok) {
-        throw new Error(`Gemini API request failed: ${res.status} ${res.statusText}`);
-    }
-
+    const res = await callGemini(prompt, apiKey);
     const data = await res.json();
+
     const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!raw) throw new Error("Gemini returned no content");
 
