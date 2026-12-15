@@ -38,12 +38,16 @@ button.addEventListener("click", async function () {
 
         // if API returns an error, show it
         if (!response.ok) {
-            showError(data.error || "Something went wrong.");
+            showError(
+                (data.error || "Something went wrong.") +
+                (data.details ? " (" + data.details + ")" : "")
+            );
         } else {
             showResults(data);
         }
     } catch (error) {
-        showError("Could not reach the server. Try again.");
+        console.error(error);
+        showError("Error: " + error.message);
     }
 
     button.disabled = false;
