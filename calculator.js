@@ -60,10 +60,13 @@ function showError(message) {
 function showResults(data) {
     recipeTitle.textContent = data.title;
 
-    totals.textContent = data.totals.calories + " calories, " +
-        data.totals.protein + "g protein, " +
-        data.totals.carbs + "g carbs, " +
-        data.totals.fat + "g fat";
+    const servings = Number(document.getElementById("servings").value) || 1;
+    totals.textContent =
+        math.round(data.totals.calories / servings) + " calories per serving, " +
+        math.round(data.totals.protein / servings) + "g protein per serving, " +
+        math.round(data.totals.carbs / servings) + "g carbs per serving, " +
+        math.round(data.totals.fat / servings) + "g fat per serving" +
+        "(Whole recipe: " + data.totals.calories + " calories)";
 
     // build ingredient list
     ingredientList.innerHTML = "";
@@ -73,7 +76,8 @@ function showResults(data) {
             item.calories + " cal, " +
             item.protein + "g protein, " +
             item.carbs + "g carbs, " +
-            item.fat + "g fat";
+            item.fat + "g fat" +
+            " [USDA match: " + item.matchedFood + "]";
         ingredientList.appendChild(li);
     }
 

@@ -20,6 +20,7 @@ async function parseRecipe(text, apiKey) {
     const prompt = `Extract the recipe title and ingredients from the text below. 
     Convert all ingredient quantities into estimated grams.
     Use simple, generic USDA-style ingredient names (e.g., "chicken breast raw", "all purpose flour").
+    For stock or broth, use "soup chicken broth ready-to-serve" (or beef/vegetable equivalents), never the meat itself.
     Return ONLY valid JSON using this exact structure:
     {"title": "Recipe Name", "ingredients": 
     [{"name": "chicken breast raw", "grams": 200}]}
