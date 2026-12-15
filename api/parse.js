@@ -86,32 +86,29 @@ function nutrientPer100g(food, ids) {
 }
 
 async function lookupIngredients(item, apiKey) {
-    // search USDA. If requireAll is true, results must contain every search word
-    async function search(requireAll) {
-        const params = new URLSearchParams({
-            query: item.name,
-            api_key: apiKey,
-            pageSize: "10",
-            dataType: "Foundation,SR Legacy",
-        });
+    const params = new URLSearchParams({
+        query: item.name,
+        api_key: apiKey,
+        pageSize: "10",
+        dataType: "Foundation,SR Legacy",
+    });
 
-        const res = await fetch(`${USDA_URL}?${params}`);
-        if (!res.ok) throw new Error("USDA error ${res.status}");
+    const res = await fetch(`${USDA_URL}?${params}`);
+    if (!res.ok) throw new Error("USDA error ${res.status}");
 
-        const data = await res.json();
-        const foods = data.foods || [];
-        if (foods.length === 0) return null;
+    const data = await res.json();
+    const foods = data.foods || [];
+    if (foods.length === 0) return null;
 
-        // the first word of the name is the main food (e.g. "beef", "chicken").
-        // prefer the first result whose description contains it
-        const mainWord = item.name.toLowerCase().split(/[\s,]+/)[0];
-        const match = foods.find((f) => f.description.toLowerCase().includes(mainWord)) || foods[0]; 
+    // the first word of the name is the main food (e.g. "beef", "chicken").
+    // prefer the first result whose description contains it
+    const mainWord = item.name.toLowerCase().split(/[\s,]+/)[0];
+    const match = foods.find((f) => f.description.toLowerCase().includes(mainWord)) || foods[0]; 
         
-        const scale = item.grams / 100; // USDA data is per 100g
-        const macros = {};
-        for (const [key, ids] of Object.entries(NUTRIENT_IDS)) {
-            macros[key] = nutrientPer100g(match, ids) * scale;
-        }
+    const scale = item.grams / 100; // USDA data is per 100g
+    const macros = {};
+    for (const [key, ids] of Object.entries(NUTRIENT_IDS)) {
+        macros[key] = nutrientPer100g(match, ids) * scale;
     }
 
     return {
@@ -121,6 +118,7 @@ async function lookupIngredients(item, apiKey) {
         ...macros, // unrounded for now
     };
 }
+
 
 // --- Handler ---
 export default async function handler(req, res) {
