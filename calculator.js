@@ -66,10 +66,10 @@ function showResults(data) {
 
     const servings = Number(document.getElementById("servings").value) || 1;
     totals.textContent =
-        math.round(data.totals.calories / servings) + " calories per serving, " +
-        math.round(data.totals.protein / servings) + "g protein per serving, " +
-        math.round(data.totals.carbs / servings) + "g carbs per serving, " +
-        math.round(data.totals.fat / servings) + "g fat per serving" +
+        Math.round(data.totals.calories / servings) + " calories per serving, " +
+        Math.round(data.totals.protein / servings) + "g protein per serving, " +
+        Math.round(data.totals.carbs / servings) + "g carbs per serving, " +
+        Math.round(data.totals.fat / servings) + "g fat per serving" +
         "(Whole recipe: " + data.totals.calories + " calories)";
 
     // build ingredient list
