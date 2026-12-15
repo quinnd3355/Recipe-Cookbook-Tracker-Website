@@ -86,18 +86,24 @@ function nutrientPer100g(food, ids) {
 }
 
 async function lookupIngredients(item, apiKey) {
-    const params = new URLSearchParams({
-        query: item.name,
-        api_key: apiKey,
-        pageSize: "1",
-        dataType: "Foundation,SR Legacy",
-    });
+    // search USDA. If requireAll is true, results must contain every search word
+    async function search(requireAll) {
+        const params = new URLSearchParams({
+            query: item.name,
+            api_key: apiKey,
+            pageSize: "1",
+            dataType: "Foundation,SR Legacy",
+            requireAllWords: requireAll ? "true" : "false",
+        });
+        const res = await fetch(`${USDA_URL}?${params}`);
+        if (!res.ok) return null;
 
-    const res = await fetch(`${USDA_URL}?${params}`);
-    if (!res.ok) return null;
+        const data = await res.json();
+        const match = data.foods?.[0] || null;;
+    }
 
-    const data = await res.json();
-    const match = data.foods?.[0];
+    // strict search first, then looser search if no results
+    const match = (await search(true)) || (await search(false));
     if (!match) return null;
 
     const scale = item.grams / 100; // USDA data is per 100g
