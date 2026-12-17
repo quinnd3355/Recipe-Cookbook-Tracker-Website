@@ -87,8 +87,8 @@ calculateButton.addEventListener("click", async function () {
         return;
     }
 
-    button.disabled = true;
-    button.textContent = "Calculating...";
+    calculateButton.disabled = true;
+    calculateButton.textContent = "Calculating...";
 
     try {
         // Send the recipe to API
