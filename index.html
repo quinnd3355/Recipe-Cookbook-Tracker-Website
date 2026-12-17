@@ -14,25 +14,47 @@
     <main>
       <p>Welcome to the Recipe Cookbook Tracker!</p>
 
-      <!-- API test tool -->
-      <h2>Nutrition calculator</h2>
-      <textarea id="recipe-text" placeholder="2 eggs, 100g flour, 1 cup milk" rows="8" cols="50"></textarea>
-      <br>
-        <p>Servings: <input id="servings" type="number" value="4" min="1"></p>
-        <button id="calculate-button">Calculate Nutrition</button>
-        <p id="error-message" class="hidden"></p>
+      <!-- LOGIN: shown when you are logged out -->
+       <section id="login-section">
+        <h2>Log in</h2>
+        <p>Email: <input id="email" type="email" autocomplete="email"></p>
+        <p>Password: <input id="password" type="password" autocomplete="current-password"></p>
+        <button id="login-button">Log in</button>
+        <p id="login-error" class="hidden"></p>
+       </section>
 
-        <div id="results" class="hidden">
-          <h2 id="recipe-title"></h2>
-          <p id="totals"></p>
-          <h3>Ingredients</h3>
-          <ul id="ingredient-list"></ul>
-          <p id="unmatched-message"></p>
-        </div>
+       <!-- APP: shown when logged in -->
+        <section id="app-section" class="hidden">
+          <p>Logged in as <span id="user-email"></span> <button id="logout-button">Log out</button></p>
+
+          <h2>Nutrition calculator</h2>
+          <textarea id="recipe-text" placeholder="2 eggs, 100g flour, 1 cup milk" row="8" cols="50"></textarea>
+          <p>Servings: <input id="servings" type="number" value="4" min="1"></p>
+          <button id="calculate-button">Calculate Nutrition</button>
+          <p id="error-message" class="hidden"></p>
+
+          <div id="results" class="hidden">
+            <h2 id="recipe-title"></h2>
+            <p id="totals"></p>
+            <h3>Ingredients</h3>
+            <ul id="ingredient-list"></ul>
+            <p id="unmatched-message"></p>
+            <button id="save-button">Save recipe</button>
+            <p id="save-message"></p>
+          </div>
+
+          <h2>My recipes</h2>
+          <p id="recipes-empty" class="hidden">No saved recipes</p>
+          <ul id="saved-list"></ul>
+        </section>
     </main>
+
     <footer>
       <p id="copyright">&copy; 2026 Recipe Cookbook Tracker</p>
     </footer>
+
+    <!-- Supabase's code (login and db)-->
+     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 
     <script src="calculator.js"></script>
   </body>
