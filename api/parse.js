@@ -50,8 +50,11 @@ async function callGemini(prompt, apiKey) {
 async function parseRecipe(text, apiKey) {
     const prompt = `Extract the recipe title and ingredients from the text below. 
     Convert all ingredient quantities into estimated grams.
-    Use simple, generic USDA-style ingredient names (e.g., "chicken breast raw", "all purpose flour").
-    For stock or broth, use "soup chicken broth ready-to-serve" (or beef/vegetable equivalents), never the meat itself.
+    Write each ingredient name the way the USDA database writes food descriptions:
+    the food category first, then details, separated by commas. Examples: "Sugars, brown",
+    "Beer, ground, 85% lean meat / 15% fat, raw", "Oil, vegetable", "Soup, chicken broth,
+    ready-to-serve", "Wheat flour, white, all-purpose", "Garlic, raw", "Soy sauce made from
+    soy and wheat (shoyu), low sodium". Never put an adjective like "light" or "dark" first.
     Return ONLY valid JSON using this exact structure:
     {"title": "Recipe Name", "ingredients": 
     [{"name": "chicken breast raw", "grams": 200}]}
@@ -116,7 +119,10 @@ async function lookupIngredients(item, apiKey) {
     // the first word of the name is the main food (e.g. "beef", "chicken").
     // prefer the first result whose description contains it
     const mainWord = item.name.toLowerCase().split(/[\s,]+/)[0];
-    const match = foods.find((f) => f.description.toLowerCase().includes(mainWord)) || foods[0]; 
+    const match = 
+        foods.find((f) => f.description.toLowerCase().startsWith(mainWord)) || 
+        foods.find((f) => f.description.toLowerCase().includes(mainWord)) ||
+        foods[0]; 
         
     const scale = item.grams / 100; // USDA data is per 100g
     const macros = {};
