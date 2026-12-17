@@ -18,7 +18,7 @@ const MAX_TEXT_LENGTH = 10000; // maximum length of text to send to Gemini API
 // calls gemini, retries a couple times if google is busy
 async function callGemini(prompt, apiKey) {
     const retryableStatuses = [429, 500, 503, 504];
-    let lastStatuts;
+    let lastStatus;
 
     for (let attempt = 1; attempt <= 3; attempt++) {
         const res = await fetch(GEMINI_URL, {
@@ -43,7 +43,7 @@ async function callGemini(prompt, apiKey) {
         await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
     }
 
-    throw new Error("Gemini API request failed: ${lastStatus}");
+    throw new Error(`Gemini API request failed: ${lastStatus}`);
 }
 
 // --- Parse recipe text and extract ingredients using Gemini ---
@@ -52,9 +52,10 @@ async function parseRecipe(text, apiKey) {
     Convert all ingredient quantities into estimated grams.
     Write each ingredient name the way the USDA database writes food descriptions:
     the food category first, then details, separated by commas. Examples: "Sugars, brown",
-    "Beer, ground, 85% lean meat / 15% fat, raw", "Oil, vegetable", "Soup, chicken broth,
+    "Beef, ground, 85% lean meat / 15% fat, raw", "Oil, vegetable", "Soup, chicken broth,
     ready-to-serve", "Wheat flour, white, all-purpose", "Garlic, raw", "Soy sauce made from
     soy and wheat (shoyu), low sodium". Never put an adjective like "light" or "dark" first.
+    Never add fat percentages or symbols like % or / unless the recipe states them.
     Return ONLY valid JSON using this exact structure:
     {"title": "Recipe Name", "ingredients": 
     [{"name": "chicken breast raw", "grams": 200}]}
@@ -109,8 +110,8 @@ async function searchUSDA(query, apiKey) {
         dataType: "Foundation,SR Legacy",
     });
 
-    const res = await fetch('${USDA_URL}?${params}');
-    if (!res.ok) throw new Error('USDA error ${res.status}');
+    const res = await fetch(`${USDA_URL}?${params}`);
+    if (!res.ok) throw new Error(`USDA error ${res.status}`);
 
     const data = await res.json();
     return data.foods || [];
