@@ -101,30 +101,54 @@ function nutrientPer100g(food, ids) {
     return 0;
 }
 
-async function lookupIngredients(item, apiKey) {
+async function searchUSDA(query, apiKey) {
     const params = new URLSearchParams({
-        query: item.name,
+        query: query,
         api_key: apiKey,
         pageSize: "10",
         dataType: "Foundation,SR Legacy",
     });
 
-    const res = await fetch(`${USDA_URL}?${params}`);
-    if (!res.ok) throw new Error("USDA error ${res.status}");
+    const res = await fetch('${USDA_URL}?${params}');
+    if (!res.ok) throw new Error('USDA error ${res.status}');
 
     const data = await res.json();
-    const foods = data.foods || [];
-    if (foods.length === 0) return null;
+    return data.foods || [];
+}
 
-    // the first word of the name is the main food (e.g. "beef", "chicken").
-    // prefer the first result whose description contains it
-    const mainWord = item.name.toLowerCase().split(/[\s,]+/)[0];
-    const match = 
-        foods.find((f) => f.description.toLowerCase().startsWith(mainWord)) || 
+async function lookupIngredients(item, apiKey) {
+    // remove special characters
+    const cleaned = item.name
+        .replace(/[^a-zA-Z0-9,\s-]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    // simpler backup: just the first two comma-separated parts, e.g. "Beef, ground"
+    const simple = cleaned.split(",").slice(0, 2).join(",").trim();
+
+    let foods = [];
+    let lastError = null;
+    for (const query of [cleaned, simple]) {
+        try {
+            foods = await searchUSDA(query, apiKey);
+            if (foods.length > 0) break;
+        } catch (err) {
+            lastError = err;
+        }
+    }
+    if (foods.length === 0) {
+        throw lastError || new Error("USDA returned no results");
+    }
+
+    // the first word is the main food (e.g. "beef", "sugars")
+    // prefer a result that starts with it, then one that contains it
+    const mainWord = cleaned.toLowerCase().split(/[\s,]+/)[0];
+    const match =
+        foods.find((f) => f.description.toLowerCase().startsWith(mainWord)) ||
         foods.find((f) => f.description.toLowerCase().includes(mainWord)) ||
-        foods[0]; 
-        
-    const scale = item.grams / 100; // USDA data is per 100g
+        foods[0];
+    
+    const scale = item.grams / 100; // USDA per 100 g
     const macros = {};
     for (const [key, ids] of Object.entries(NUTRIENT_IDS)) {
         macros[key] = nutrientPer100g(match, ids) * scale;
@@ -134,7 +158,7 @@ async function lookupIngredients(item, apiKey) {
         name: item.name,
         grams: item.grams,
         matchedFood: match.description,
-        ...macros, // unrounded for now
+        ...macros,
     };
 }
 
