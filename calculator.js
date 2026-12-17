@@ -107,7 +107,7 @@ calculateButton.addEventListener("click", async function () {
                 (data.details ? " (" + data.details + ")" : "")
             );
         } else {
-            showResults(data);
+            showResults(data, servings);
             lastRecipe = {
                 title: data.title,
                 servings: servings,
@@ -214,7 +214,7 @@ async function loadRecipes() {
             const date = new Date(recipe.created_at).toLocaleDateString();
             li.textContent =
                 recipe.title + " - " + perServing + " calories per serving (" +
-                recipe.serving + " ervings), saved " + date + " ";
+                recipe.serving + " servings), saved " + date + " ";
             
             const deleteButton = document.createElement("button");
             deleteButton.textContent = "Delete";
