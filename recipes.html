@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="stylesheet" href="styles.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Recipes - Recipe Cookbook Tracker</title>
+  </head>
+  <body>
+    <header>
+      <h1>Recipe Cookbook Tracker</h1>
+    </header>
+
+    <main>
+        <p><a href="index.html">Calculator</a> | <a href="recipes.html">My recipes</a></p>
+
+        <!-- shown if not logged in -->
+        <p id="login-needed" class="hidden">Please <a href="index.html">log in</a> first,
+        then come back here.</p>
+
+        <!-- list view: all saved recipes -->
+        <section id="list-view" class="hidden">
+            <h2>My recipes</h2>
+            <p id="list-message"></p>
+            <ul id="recipe-list"></ul>
+        </section>
+
+        <!-- detail view: per recipe -->
+        <section id="detail-view" class="hidden">
+            <p><a href="#">&larr; Back to all recipes</a></p>
+            <h2 id="detail-title"></h2>
+            <p id="detail-meta"></p>
+            <p id="detail-totals"></p>
+
+            <h3>Ingredients</h3>
+            <ul id="detail-ingredients"></ul>
+
+            <h3>Original recipe text</h3>
+            <pre id="detail-text" style="white-space: pre-wrap;"></pre>
+
+            <button id="delete-button">Delete this recipe</button>
+            <p id="detail-message"></p>
+        </section>
+    </main>
+
+    <footer>
+        <p id="copyright">&copy; 2026 Recipe Cookbook Tracker</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="recipes.js"></script>
+    </body>
+</html>
