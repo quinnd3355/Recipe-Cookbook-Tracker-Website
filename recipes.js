@@ -18,6 +18,9 @@ const detailIngredients = document.getElementById("detail-ingredients");
 const detailText = document.getElementById("detail-text");
 const deleteButton = document.getElementById("delete-button");
 const detailMessage = document.getElementById("detail-message");
+const renameRow = document.getElementById("rename-row");
+const renameInput = document.getElementById("rename-input");
+const renameButton = document.getElementById("rename-button");
 
 // id of recipe currently open
 let currentId = null;
@@ -101,6 +104,7 @@ async function showDetail(id) {
     detailIngredients.innerHTML = "";
     detailText.textContent = "";
     deleteButton.classList.add("hidden");
+    renameRow.classList.add("hidden");
     currentId = null;
 
     const { data: recipe, error } = await db
@@ -143,7 +147,44 @@ async function showDetail(id) {
 
         detailText.textContent = recipe.recipe_text;
         deleteButton.classList.remove("hidden");
+        renameInput.value = recipe.title;
+        renameRow.classList.remove("hidden");
 }
+
+// ---------- rename open recipe ------------
+renameButton.addEventListener("click", async function () {
+    if (!currentId) return;
+
+    const newTitle = renameInput.value.trim();
+    if (newTitle === "") {
+        detailMessage.textContent = "The name can't be empty.";
+        return;
+    }
+
+    renameButton.disabled = true;
+    detailMessage.textContent = "Saving...";
+
+    // .select() makes the database ssend back the row it changed
+    // to see if the update really happened
+    const { data, error } = await db
+        .from("recipes")
+        .update({ title: newTitle })
+        .eq("id", currentId)
+        .select("id");
+    
+    renameButton.disabled = false;
+
+    if (error) {
+        console.error(error);
+        detailMessage.textContent = "Could not rename: " + error.message;
+    } else if (!data || data.length === 0) {
+        detailMessage.textContent =
+            "Could not rename: the database did not allow the change. Check the update rule in Supabase.";
+    } else {
+        detailTitle.textContent = newTitle;
+        detailMessage.textContent = "Name saved.";
+    }
+});
 
 // ---------- delete the open recipe --------------
 deleteButton.addEventListener("click", async function () {
